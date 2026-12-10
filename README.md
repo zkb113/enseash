@@ -39,3 +39,15 @@ enseash % toto
 Command not found
 enseash %
 ```
+
+## Question 3 : sortie du shell avec exit ou Ctrl+D
+
+On peut quitter le shell de deux façons, en tapant `exit` ou en faisant Ctrl+D. Dans les deux cas le shell affiche `Bye bye...` puis se termine.
+
+Pour reconnaître `exit`, on compare la commande avec `strncmp`, qui renvoie 0 quand les deux chaînes sont identiques. Ce test est fait avant l'exécution, sinon le shell chercherait un programme appelé `exit`. Ctrl+D ferme l'entrée standard et `read` renvoie alors 0. Dans ce cas on affiche d'abord un retour à la ligne, car le curseur est encore sur la ligne du prompt. Le message et l'arrêt sont regroupés dans une fonction `exit_shell` pour ne pas répéter le même code.
+
+```
+enseash % exit
+Bye bye...
+$
+```
