@@ -16,3 +16,20 @@ Bienvenue dans le Shell ENSEA.
 Pour quitter, tapez 'exit'.
 enseash %
 ```
+## Question 2 : exécution d'une commande simple
+
+Le shell tourne maintenant en boucle. Il affiche le prompt, lit la commande avec `read`, l'exécute puis revient au prompt.
+
+On retire le `\n` ajouté par la touche Entrée, sinon le nom de la commande serait faux. Pour exécuter la commande sans que le shell s'arrête, on crée un processus enfant avec `fork`. L'enfant se remplace par la commande avec `execlp`, qui cherche le programme dans le PATH. Pendant ce temps le parent attend sa fin avec `wait`, puis réaffiche le prompt. Si `execlp` échoue, l'enfant affiche `Command not found` et se termine, pour ne pas continuer la boucle à la place du shell.
+
+Une ligne vide réaffiche simplement le prompt, et `read` qui renvoie 0 (Ctrl+D) arrête la boucle.
+
+```
+enseash % date
+Thu Dec 10 08:40:08 CET 2026
+enseash % pwd
+/home/zakaria/enseash
+enseash % toto
+Command not found
+enseash %
+```
