@@ -18,11 +18,17 @@ enseash %
 ```
 ## Question 2 : exécution d'une commande simple
 
-Le shell tourne maintenant en boucle. Il affiche le prompt, lit la commande avec `read`, l'exécute puis revient au prompt.
+### a) Lecture de la commande saisie
 
-On retire le `\n` ajouté par la touche Entrée, sinon le nom de la commande serait faux. Pour exécuter la commande sans que le shell s'arrête, on crée un processus enfant avec `fork`. L'enfant se remplace par la commande avec `execlp`, qui cherche le programme dans le PATH. Pendant ce temps le parent attend sa fin avec `wait`, puis réaffiche le prompt. Si `execlp` échoue, l'enfant affiche `Command not found` et se termine, pour ne pas continuer la boucle à la place du shell.
+La commande est lue avec l'appel système `read` sur l'entrée standard (`STDIN_FILENO`), dans un tableau de taille `COMMAND_SIZE`. On lit au plus `COMMAND_SIZE - 1` caractères pour garder une place pour le `\0` de fin de chaîne. La touche Entrée ajoute un `\n` à la fin, on le retire sinon le nom de la commande serait faux (`"date\n"` au lieu de `"date"`).
 
-Une ligne vide réaffiche simplement le prompt, et `read` qui renvoie 0 (Ctrl+D) arrête la boucle.
+### b) Exécution d'une commande simple
+
+Si le shell appelait directement `execlp`, il serait remplacé par la commande et s'arrêterait. On crée donc d'abord un processus enfant avec `fork`. L'enfant se remplace par la commande avec `execlp`, qui cherche le programme dans le PATH. Si `execlp` échoue (commande inconnue), l'enfant affiche `Command not found` et se termine avec `exit`, pour ne pas continuer la boucle à la place du shell.
+
+### c) Retour au prompt
+
+Pendant que l'enfant exécute la commande, le parent attend sa fin avec `wait`. Le tout est dans une boucle `while`, donc le shell réaffiche ensuite le prompt et attend la commande suivante. Une ligne vide réaffiche simplement le prompt, et si `read` renvoie 0 (Ctrl+D) on sort de la boucle.
 
 ```
 enseash % date
