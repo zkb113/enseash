@@ -1,6 +1,6 @@
 # enseash, micro shell ENSEA
 
-TP de synthèse de programmation système, réalisé par Zakaria Bouteria et Yassine.
+TP de synthèse de programmation système, réalisé par Zakaria Bouteria et Yassine Amriou - 2G1 TD3 TP6 ENSEA
 
 ## Question 1 : message d'accueil et prompt
 
