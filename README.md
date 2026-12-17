@@ -98,3 +98,17 @@ hello world
 enseash [exit:0|2ms] % sleep 1
 enseash [exit:0|1002ms] %
 ```
+## Question 7 : redirections avec < et >
+
+Le shell gère maintenant les redirections. Avec `>` la sortie de la commande est écrite dans un fichier au lieu de l'écran, et avec `<` la commande lit un fichier au lieu du clavier.
+
+La fonction `handle_redirections` cherche les symboles `<` et `>` dans les mots de la commande. Le mot qui suit le symbole est le nom du fichier. La fonction `redirect` ouvre ce fichier avec `open`, puis `dup2` le branche à la place de l'entrée standard (`STDIN_FILENO`) ou de la sortie standard (`STDOUT_FILENO`), et le descripteur inutile est fermé avec `close`. Pour `>`, le fichier est créé s'il n'existe pas (`O_CREAT`) et vidé s'il existe (`O_TRUNC`). Le symbole est ensuite remplacé par `NULL` dans le tableau d'arguments, pour que le programme ne reçoive pas le symbole ni le nom du fichier.
+
+Les redirections sont faites dans le processus enfant, juste avant `execvp`. Le shell garde ainsi son clavier et son écran, et le programme lancé hérite de la redirection.
+
+```
+enseash % ls > filelist.txt
+enseash [exit:0|1ms] % wc -l < filelist.txt
+44
+enseash [exit:0|4ms] %
+```
