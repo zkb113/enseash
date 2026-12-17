@@ -82,3 +82,19 @@ Command not found
 enseash [exit:1|1ms] % cat
 enseash [sign:9|2023ms] %
 ```
+## Question 6 : exécution d'une commande avec arguments
+
+Le shell accepte maintenant des commandes avec des arguments, comme `hostname -i` ou `ls -l /tmp`.
+
+La fonction `split_command` découpe la commande en mots. Elle parcourt la chaîne, remplace les espaces par des `\0` et range l'adresse du début de chaque mot dans un tableau `args`. Chaque mot devient ainsi une chaîne séparée, sans avoir à les recopier. Plusieurs espaces de suite sont ignorés. Le tableau se termine par `NULL`, ce qui indique la fin des arguments. On n'utilise pas `strtok` car le sujet impose les fonctions `strn...` pour manipuler les chaînes.
+
+L'enfant lance ensuite la commande avec `execvp` à la place de `execlp`. `execvp` prend un tableau d'arguments, il fonctionne donc quel que soit le nombre de mots. Une ligne qui ne contient que des espaces est ignorée, et `exit` est reconnu même avec des espaces autour.
+
+```
+enseash % hostname -i
+10.10.2.245
+enseash [exit:0|2ms] % echo hello world
+hello world
+enseash [exit:0|2ms] % sleep 1
+enseash [exit:0|1002ms] %
+```
