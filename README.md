@@ -67,3 +67,18 @@ Command not found
 enseash [exit:1] % cat
 enseash [sign:9] %
 ```
+
+## Question 5 : mesure du temps d'exécution
+
+Le prompt affiche maintenant aussi le temps d'exécution de la commande précédente, en millisecondes.
+
+On lit l'heure avec `clock_gettime` juste avant et juste après l'appel à `execute_command`, et la différence donne la durée. On utilise l'horloge `CLOCK_MONOTONIC`, qui avance toujours même si l'heure du système est modifiée, ce qui la rend adaptée à la mesure d'une durée. La fonction `get_time_ms` convertit le résultat en millisecondes en multipliant les secondes (`tv_sec`) par 1000 et en divisant les nanosecondes (`tv_nsec`) par 1 000 000. Cette durée est ensuite ajoutée au prompt par `print_prompt`.
+
+```
+enseash % date
+Thu Dec 17 10:16:11 CET 2026
+enseash [exit:0|1ms] % toto
+Command not found
+enseash [exit:1|1ms] % cat
+enseash [sign:9|2023ms] %
+```
