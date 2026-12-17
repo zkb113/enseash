@@ -112,3 +112,17 @@ enseash [exit:0|1ms] % wc -l < filelist.txt
 44
 enseash [exit:0|4ms] %
 ```
+
+## Question 8 : redirection avec un pipe
+
+Le shell gère maintenant le pipe `|`, qui envoie la sortie d'une commande dans l'entrée d'une autre, comme dans `ls | wc -l`.
+
+La fonction `find_pipe` cherche le symbole `|` dans les mots de la commande. Il est remplacé par `NULL`, ce qui coupe le tableau en deux listes d'arguments, une pour la commande de gauche et une pour celle de droite. La fonction `execute_pipe` crée un tube avec `pipe`, puis deux processus enfants avec `fork_pipe_child`. Le premier branche sa sortie standard sur l'entrée du tube avec `dup2`, le second branche son entrée standard sur la sortie du tube. Chaque enfant ferme ensuite les deux bouts du tube et lance sa commande. Le parent ferme aussi les deux bouts, sinon la commande de droite attendrait des données indéfiniment, puis il attend les deux enfants avec `waitpid`. Le prompt affiche le code de retour de la commande de droite, comme dans bash.
+
+Les messages d'erreur sont maintenant écrits sur la sortie d'erreur (`STDERR_FILENO`) avec `print_error`, pour qu'ils ne passent pas dans le tube.
+
+```
+enseash % ls | wc -l
+44
+enseash [exit:0|5ms] %
+```
