@@ -51,3 +51,19 @@ enseash % exit
 Bye bye...
 $
 ```
+## Question 4 : affichage du code de retour ou du signal
+
+Après chaque commande, le prompt indique comment elle s'est terminée, avec `[exit:code]` si elle a fini normalement ou `[sign:numéro]` si elle a été tuée par un signal.
+
+On utilise le `status` rempli par `wait`, que la fonction `execute_command` renvoie maintenant au `main`. La fonction `print_prompt` teste ce status avec `WIFEXITED`, et dans ce cas récupère le code de retour avec `WEXITSTATUS`. Sinon elle teste `WIFSIGNALED` et récupère le numéro du signal avec `WTERMSIG`. Le texte du prompt est construit avec `snprintf`, qui écrit dans un tableau sans rien afficher, puis il est affiché avec `write`. Le premier prompt reste simple car aucune commande n'a encore été lancée, c'est le rôle de la variable `first_command`.
+
+Pour tester le signal, on lance `cat` dans le shell puis `pkill -9 cat` dans un autre terminal.
+
+```
+enseash % date
+Thu Dec 17 09:02:34 CET 2026
+enseash [exit:0] % toto
+Command not found
+enseash [exit:1] % cat
+enseash [sign:9] %
+```
