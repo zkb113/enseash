@@ -1,60 +1,95 @@
-#include <unistd.h>
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <sys/wait.h>
+// enseash - Question 3 : exit the shell with the "exit" command or <ctrl>+d
 
-#define CMD_MAX_LEN 128
-#define WELCOME_MSG "Bienvenue dans le Shell ENSEA.\nPour quitter, tapez 'exit'.\n"
-#define PROMPT "enseash % "
-#define BYE_MSG "Bye bye...\n"
-#define ERR_CMD_MSG "Command not found\n"
-#define EXIT_WORD "exit"
+#include <unistd.h>     // write, read, fork, execlp, STDIN_FILENO, STDOUT_FILENO
+#include <string.h>     // strlen
+#include <stdlib.h>     // exit, EXIT_SUCCESS, EXIT_FAILURE
+#include <stdio.h>      // perror
+#include <sys/wait.h>   // wait
 
-static void write_str(const char *str)
+// Messages displayed by the shell
+#define WELCOME_MSG   "Bienvenue dans le Shell ENSEA.\nPour quitter, tapez 'exit'.\n"
+#define PROMPT        "enseash % "
+#define UNKNOWN_CMD   "Command not found\n"
+#define BYE_MSG       "Bye bye...\n"
+#define NEW_LINE      "\n"
+
+// Command typed by the user to leave the shell
+#define EXIT_CMD      "exit"
+
+// Maximum size of a command typed by the user
+#define COMMAND_SIZE  128
+
+// Value returned by system calls when they fail
+#define SYSCALL_ERROR -1
+
+// fork returns 0 in the child process
+#define CHILD_PID     0
+
+// read returns 0 when the input is closed (end of file)
+#define END_OF_INPUT  0
+
+// Writes a text message on the standard output, stops the shell if it fails
+void print_message(const char *message)
 {
-    size_t len = strnlen(str, CMD_MAX_LEN);
-    if (write(STDOUT_FILENO, str, len) < 0) {
+    ssize_t written = write(STDOUT_FILENO, message, strlen(message));
+
+    if (written == SYSCALL_ERROR) {
         perror("write");
         exit(EXIT_FAILURE);
     }
 }
 
-static void leave_shell(void)
+// Reads the command typed by the user and removes the final '\n'
+// Returns the number of bytes read, or END_OF_INPUT if the input is closed
+ssize_t read_command(char *command)
 {
-    write_str(BYE_MSG);
-    exit(EXIT_SUCCESS);
-}
+    // COMMAND_SIZE - 1 keeps one place for the final '\0'
+    ssize_t nb_read = read(STDIN_FILENO, command, COMMAND_SIZE - 1);
 
-static ssize_t read_line(char *buf)
-{
-    ssize_t n = read(STDIN_FILENO, buf, CMD_MAX_LEN - 1);
-    if (n < 0) {
+    if (nb_read == SYSCALL_ERROR) {
         perror("read");
         exit(EXIT_FAILURE);
     }
-    buf[n] = '\0';
-    if (n > 0 && buf[n - 1] == '\n') {
-        buf[n - 1] = '\0';
+
+    command[nb_read] = '\0';
+
+    // The Enter key adds a '\n' at the end, the command name must not contain it
+    if (nb_read > 0 && command[nb_read - 1] == '\n') {
+        command[nb_read - 1] = '\0';
     }
-    return n;
+
+    return nb_read;
 }
 
-static void run_cmd(const char *cmd)
+// Displays the goodbye message and stops the shell
+void exit_shell(void)
+{
+    print_message(BYE_MSG);
+    exit(EXIT_SUCCESS);
+}
+
+// Creates a child process that runs the command, the parent waits for its end
+void execute_command(const char *command)
 {
     pid_t pid = fork();
-    if (pid < 0) {
+
+    if (pid == SYSCALL_ERROR) {
         perror("fork");
         exit(EXIT_FAILURE);
     }
 
-    if (pid == 0) {
-        execlp(cmd, cmd, (char *)NULL);
-        write_str(ERR_CMD_MSG);
+    if (pid == CHILD_PID) {
+        // Child: replaced by the program, execlp searches it in the PATH
+        execlp(command, command, (char *) NULL);
+
+        // This line is only reached if execlp failed
+        print_message(UNKNOWN_CMD);
         exit(EXIT_FAILURE);
     }
 
-    if (wait(NULL) < 0) {
+    // Parent: waits until the child has finished
+    int status;
+    if (wait(&status) == SYSCALL_ERROR) {
         perror("wait");
         exit(EXIT_FAILURE);
     }
@@ -62,28 +97,35 @@ static void run_cmd(const char *cmd)
 
 int main(void)
 {
-    char cmd[CMD_MAX_LEN];
+    char command[COMMAND_SIZE];
+    ssize_t command_length;
 
-    write_str(WELCOME_MSG);
+    print_message(WELCOME_MSG);
 
     while (1) {
-        write_str(PROMPT);
-        ssize_t n = read_line(cmd);
+        print_message(PROMPT);
 
-        // Ctrl+D returns 0 bytes; print a newline before leaving
-        if (n == 0) {
-            write_str("\n");
-            leave_shell();
+        command_length = read_command(command);
+
+        // <ctrl>+d closes the input: the cursor is still on the prompt line,
+        // so we go to the next line before saying goodbye
+        if (command_length == END_OF_INPUT) {
+            print_message(NEW_LINE);
+            exit_shell();
         }
 
-        if (strncmp(cmd, EXIT_WORD, CMD_MAX_LEN) == 0) {
-            leave_shell();
+        // "exit" command: strncmp returns 0 when both strings are identical
+        if (strncmp(command, EXIT_CMD, COMMAND_SIZE) == 0) {
+            exit_shell();
         }
 
-        if (strnlen(cmd, CMD_MAX_LEN) == 0) {
+        // Empty line (only Enter was pressed): nothing to execute
+        if (strnlen(command, COMMAND_SIZE) == 0) {
             continue;
         }
 
-        run_cmd(cmd);
+        execute_command(command);
     }
+
+    return EXIT_SUCCESS;
 }
