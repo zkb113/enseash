@@ -1,10 +1,11 @@
 // enseash - Question 4 : display the exit code (or the signal) of the previous command in the prompt
 
 #include <unistd.h>     // write, read, fork, execlp, STDIN_FILENO, STDOUT_FILENO
-#include <string.h>     // strlen
+#include <string.h>     // strnlen
 #include <stdlib.h>     // exit, EXIT_SUCCESS, EXIT_FAILURE
 #include <stdio.h>      // perror, snprintf
 #include <sys/wait.h>   // wait
+#include <stdbool.h>    // bool, true, false
 
 // Messages displayed by the shell
 #define WELCOME_MSG   "Bienvenue dans le Shell ENSEA.\nPour quitter, tapez 'exit'.\n"
@@ -26,6 +27,9 @@
 // Maximum size of a command typed by the user
 #define COMMAND_SIZE  128
 
+// Maximum size of a message displayed by the shell
+#define MESSAGE_SIZE  256
+
 // Value returned by system calls when they fail
 #define SYSCALL_ERROR -1
 
@@ -35,10 +39,16 @@
 // read returns 0 when the input is closed (end of file)
 #define END_OF_INPUT  0
 
+// Length of an empty string
+#define EMPTY_LENGTH  0
+
+// strncmp returns 0 when both strings are identical
+#define SAME_STRINGS  0
+
 // Writes a text message on the standard output, stops the shell if it fails
 void print_message(const char *message)
 {
-    ssize_t written = write(STDOUT_FILENO, message, strlen(message));
+    ssize_t written = write(STDOUT_FILENO, message, strnlen(message, MESSAGE_SIZE));
 
     if (written == SYSCALL_ERROR) {
         perror("write");
@@ -61,7 +71,7 @@ ssize_t read_command(char *command)
     command[nb_read] = '\0';
 
     // The Enter key adds a '\n' at the end, the command name must not contain it
-    if (nb_read > 0 && command[nb_read - 1] == '\n') {
+    if (nb_read > END_OF_INPUT && command[nb_read - 1] == '\n') {
         command[nb_read - 1] = '\0';
     }
 
@@ -132,11 +142,11 @@ int main(void)
     int status;
 
     // No command has been run yet, the first prompt has no information
-    int first_command = 1;
+    bool first_command = true;
 
     print_message(WELCOME_MSG);
 
-    while (1) {
+    while (true) {
         if (first_command) {
             print_message(PROMPT);
         } else {
@@ -153,17 +163,17 @@ int main(void)
         }
 
         // "exit" command: strncmp returns 0 when both strings are identical
-        if (strncmp(command, EXIT_CMD, COMMAND_SIZE) == 0) {
+        if (strncmp(command, EXIT_CMD, COMMAND_SIZE) == SAME_STRINGS) {
             exit_shell();
         }
 
         // Empty line (only Enter was pressed): nothing to execute
-        if (strnlen(command, COMMAND_SIZE) == 0) {
+        if (strnlen(command, COMMAND_SIZE) == EMPTY_LENGTH) {
             continue;
         }
 
         status = execute_command(command);
-        first_command = 0;
+        first_command = false;
     }
 
     return EXIT_SUCCESS;
